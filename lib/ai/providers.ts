@@ -1,6 +1,13 @@
 import { customProvider, gateway } from "ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { isTestEnvironment } from "../constants";
 import { titleModel } from "./models";
+
+const sarvam = createOpenAICompatible({
+  name: "sarvam",
+  apiKey: process.env.SARVAM_API_KEY,
+  baseURL: "https://api.sarvam.ai/v1",
+});
 
 export const myProvider = isTestEnvironment
   ? (() => {
@@ -12,18 +19,22 @@ export const myProvider = isTestEnvironment
         },
       });
     })()
-  : null;
+  : customProvider({
+      languageModels: {
+        "chat-model": sarvam("sarvam-30b"),
+        "title-model": sarvam("sarvam-30b"),
+      },
+    });
 
 export function getLanguageModel(modelId: string) {
-  if (isTestEnvironment && myProvider) {
+  if (myProvider) {
     return myProvider.languageModel(modelId);
   }
-
   return gateway.languageModel(modelId);
 }
 
 export function getTitleModel() {
-  if (isTestEnvironment && myProvider) {
+  if (myProvider) {
     return myProvider.languageModel("title-model");
   }
   return gateway.languageModel(titleModel.id);
